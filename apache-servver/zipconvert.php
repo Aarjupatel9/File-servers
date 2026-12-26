@@ -1,5 +1,6 @@
 <?php
-// require 'ziparchive.php';
+require __DIR__ . '/common.php';
+page_head('Zip');
 
 class ZipArchiver
 {
@@ -76,7 +77,11 @@ $zipper = new ZipArchiver;
 
 // Path of the directory to be zipped
 
-$dirPath = 'server-file/' . $_POST['foldername'];
+$foldername = clean_name(isset($_POST['foldername']) ? $_POST['foldername'] : '');
+$dirPath = UPLOAD_DIR . '/' . $foldername;
+if ($foldername == '' || !is_dir($dirPath)) {
+    exit('Folder not found');
+}
 
 // Path of output zip file
 $zipPath = $dirPath . time() . '.zip';

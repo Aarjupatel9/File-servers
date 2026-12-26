@@ -1,67 +1,26 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="en">
 <head>
-    <title>interact with phone</title>
-    <script>
-        function open_media(){
-
-            document.location.href = "server-file/";
-        }
-        function folder_upload(){
-            document.location.href = 'folder.html'
-        }
-        function Zip_maker() {
-                document.location.href = 'zipconvert.php'
-            }
-    </script>
-
-    <style>
-        body {
-            font-size: xx-large;
-        }
-        button {
-            font-size: xx-large;
-        }
-
-        .in1 {
-            font-size: xx-large;
-        }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interact with phone</title>
+  <link rel="stylesheet" href="style.php">
 </head>
-
 <body>
-    <div id="content">
-       
-        <form class="f1" action="save_mp4.php" method="post" enctype="multipart/form-data">
-            <label for="file"><span>Choose File to Upload :</span></label>
-            <input class="in1" type="file" name="file" id="file" />
-            <br><br><br>
-            <input class="in1" type="submit" name="submit" value="Submit" />
-        </form>
-
-        <br><br><br>
-
-        To download available file click here  : 
-        <button type="button" onclick="open_media()" >media </button>
-        <br><br><br>
-        To Upload folder click here 
-        <button type="button" onclick="folder_upload()">upload_folder</button>
-
-        <br><br><br>
-        To make zip file of folder enter folder name here
-        <form action="zipconvert.php" method="post">
-
-            foldername : 
-            <input type="text" name="foldername"/>
-
-            <button type="submit" value="submit">make zip</button>
-
-        </form>
-
-
-
-    </div>
+  <h1>File Transfer Server</h1>
+  <form class="card" action="save_mp4.php" method="post" enctype="multipart/form-data">
+    <h2>Upload a photo or video</h2>
+    <input type="file" name="file" required>
+    <button type="submit" name="submit">Upload</button>
+  </form>
+  <section class="card">
+    <h2>Make a zip of a folder</h2>
+    <form action="zipconvert.php" method="post">
+      <input type="text" name="foldername" placeholder="Folder name" aria-label="Folder name" required>
+      <button type="submit">Make zip</button>
+    </form>
+  </section>
+  <p><a class="button" href="download.php">Browse files</a></p>
+  <p><a class="button" href="folder.html">Upload a folder</a></p>
 </body>
-
 </html>

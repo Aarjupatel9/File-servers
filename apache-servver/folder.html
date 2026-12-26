@@ -1,16 +1,18 @@
-<html>
-
+<!DOCTYPE html>
+<html lang="en">
 <head>
-    <title>Upload Folder using PHP </title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Upload Folder</title>
+  <link rel="stylesheet" href="style.php">
 </head>
-
 <body>
-    <form action="folder.php" method="post" enctype="multipart/form-data">
-        Enter Folder Name:<input type="text" name="foldername" /><br /><br />
-        Select Folder to Upload: <input type="file" name="files[]" id="files" multiple directory="" webkitdirectory=""
-            moxdirectory="" /><br /><br />
-        <input type="Submit" value="Upload" name="upload" />
-    </form>
+  <h1>Upload a folder</h1>
+  <form class="card" action="folder.php" method="post" enctype="multipart/form-data">
+    <input type="text" name="foldername" placeholder="Folder name" aria-label="Folder name" required>
+    <input type="file" name="files[]" multiple webkitdirectory required>
+    <button type="submit" name="upload">Upload</button>
+  </form>
+  <a class="button" href="index.html">Back</a>
 </body>
-
 </html>

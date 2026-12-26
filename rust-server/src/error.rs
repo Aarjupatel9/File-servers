@@ -5,7 +5,8 @@ use std::fmt;
 pub enum AppError {
     IoError(std::io::Error),
     UploadError(String),
-    DownloadError(String),
+    TooLarge,
+    NotFound,
 }
 
 impl fmt::Display for AppError {
@@ -13,7 +14,8 @@ impl fmt::Display for AppError {
         match self {
             AppError::IoError(e) => write!(f, "I/O error: {}", e),
             AppError::UploadError(e) => write!(f, "Upload error: {}", e),
-            AppError::DownloadError(e) => write!(f, "Download error: {}", e),
+            AppError::TooLarge => write!(f, "File is too large"),
+            AppError::NotFound => write!(f, "File not found"),
         }
     }
 }
@@ -33,9 +35,8 @@ impl error::ResponseError for AppError {
             AppError::UploadError(msg) => {
                 HttpResponse::BadRequest().json(format!("Upload failed: {}", msg))
             }
-            AppError::DownloadError(msg) => {
-                HttpResponse::NotFound().json(format!("Download failed: {}", msg))
-            }
+            AppError::TooLarge => HttpResponse::PayloadTooLarge().json("File is too large"),
+            AppError::NotFound => HttpResponse::NotFound().json("File not found"),
         }
     }
 }

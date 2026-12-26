@@ -1,11 +1,16 @@
 <?php
+require __DIR__ . '/common.php';
+page_head('Folder Upload');
+
 if (isset($_POST['upload'])) {
-    if ($_POST['foldername'] != "") {
-        $foldername = $_POST['foldername'];
-        if (!is_dir($foldername)) mkdir("server-file/". $foldername);
+    $foldername = clean_name($_POST['foldername']);
+    if ($foldername != "") {
+        $dir = UPLOAD_DIR . '/' . $foldername;
+        if (!is_dir($dir)) mkdir($dir);
         foreach ($_FILES['files']['name'] as $i => $name) {
-            if (strlen($_FILES['files']['name'][$i]) > 1) {
-                move_uploaded_file($_FILES['files']['tmp_name'][$i], "server-file/" . $foldername . "/" . $name);
+            $name = clean_name($name);
+            if ($name != "") {
+                move_uploaded_file($_FILES['files']['tmp_name'][$i], free_path($dir, $name));
             }
         }
         echo "Folder is successfully uploaded";

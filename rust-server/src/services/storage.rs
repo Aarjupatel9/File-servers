@@ -1,67 +1,82 @@
-use actix_files::NamedFile;
-use std::fs::{self, File};
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use tokio::fs;
+use uuid::Uuid;
 
 /// Ensures the upload directory exists
-pub fn ensure_upload_dir(dir: &str) -> io::Result<()> {
-    if !Path::new(dir).exists() {
-        fs::create_dir_all(dir)?;
-    }
-    Ok(())
+pub fn ensure_upload_dir(dir: &Path) -> io::Result<()> {
+    std::fs::create_dir_all(dir)
 }
 
-/// Lists all files in a directory
-pub fn list_files(dir: &str) -> io::Result<Vec<String>> {
-    // Ensure directory exists
-    ensure_upload_dir(dir)?;
-    
+/// Lists visible files in a directory
+pub async fn list_files(dir: &Path) -> io::Result<Vec<String>> {
     let mut files = Vec::new();
-    let entries = fs::read_dir(dir)?;
-    
-    for entry in entries {
-        if let Ok(entry) = entry {
-            if let Ok(file_type) = entry.file_type() {
-                if file_type.is_file() {
-                    if let Some(file_name) = entry.file_name().to_str() {
-                        files.push(file_name.to_string());
-                    }
+    let mut entries = fs::read_dir(dir).await?;
+
+    while let Some(entry) = entries.next_entry().await? {
+        if entry.file_type().await?.is_file() {
+            if let Some(name) = entry.file_name().to_str() {
+                if !name.starts_with('.') {
+                    files.push(name.to_string());
                 }
             }
         }
     }
-    
+
     // Sort files alphabetically
     files.sort();
     Ok(files)
 }
 
-/// Gets a file for download, with security checks
-pub fn get_file(filepath: &str) -> io::Result<NamedFile> {
-    let path = Path::new(filepath);
-    
-    // Security check: verify path is an absolute path and exists
-    if !path.exists() {
-        return Err(io::Error::new(
-            io::ErrorKind::NotFound,
-            "File not found",
-        ));
+/// A hidden file that holds an upload in progress and is deleted on drop
+pub struct TempFile(PathBuf);
+
+impl TempFile {
+    pub fn new(dir: &Path) -> Self {
+        TempFile(dir.join(format!(".upload-{}.part", Uuid::new_v4())))
     }
-    
-    // Get canonical paths to check if the file is within the uploads directory
-    let canonical_path = path.canonicalize()?;
-    let parent_dir = path.parent().ok_or_else(|| {
-        io::Error::new(io::ErrorKind::InvalidInput, "Invalid file path")
-    })?;
-    let canonical_parent = parent_dir.canonicalize()?;
-    
-    // Security check: verify file is within the uploads directory
-    if !canonical_path.starts_with(canonical_parent) {
-        return Err(io::Error::new(
-            io::ErrorKind::PermissionDenied,
-            "Access denied",
-        ));
+
+    pub fn path(&self) -> &Path {
+        &self.0
     }
-    
-    NamedFile::open(path)
+
+    /// Moves the finished upload to a free name, returning the name used
+    pub async fn publish(self, dir: &Path, name: &str) -> io::Result<String> {
+        let parts = Path::new(name);
+        let stem = parts.file_stem().unwrap_or_default().to_string_lossy();
+        let extension = parts
+            .extension()
+            .map_or(String::new(), |e| format!(".{}", e.to_string_lossy()));
+
+        for count in 0.. {
+            let candidate = match count {
+                0 => name.to_string(),
+                _ => format!("{} ({}){}", stem, count, extension),
+            };
+            let target = dir.join(&candidate);
+
+            // create_new claims the name atomically, so uploads cannot overwrite each other
+            match fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&target)
+                .await
+            {
+                Ok(_) => {
+                    fs::rename(&self.0, &target).await?;
+                    return Ok(candidate);
+                }
+                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(e),
+            }
+        }
+        unreachable!("ran out of candidate filenames")
+    }
+}
+
+impl Drop for TempFile {
+    fn drop(&mut self) {
+        // Already renamed after a successful upload, so failure here is expected then
+        let _ = std::fs::remove_file(&self.0);
+    }
 }

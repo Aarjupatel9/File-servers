@@ -19,15 +19,15 @@ A robust file upload and download web server built with Rust and Actix Web.
 cargo run --release
 ```
 
-4. Visit http://localhost:3031 in your browser
+4. Visit http://localhost:3030 in your browser
 
 ## Configuration
 
 You can configure the server using environment variables or the `.env` file:
 
-- `SERVER_PORT` - Port to listen on (default: 3031)
-- `UPLOAD_DIR` - Directory to store uploads (default: ./uploads)
-- `MAX_UPLOAD_SIZE` - Maximum upload size in bytes (default: 5242880)
+- `SERVER_PORT` - Port to listen on (default: 3030)
+- `UPLOAD_DIR` - Directory to store uploads (default: the project's shared `uploads/` folder, or `uploads/` beside a standalone executable)
+- `MAX_UPLOAD_SIZE` - Maximum upload size in bytes (default: 21474836480, 20 GB)
 
 ## Project Structure
 
